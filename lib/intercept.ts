@@ -23,6 +23,9 @@ function enableNetConnect(
 }
 
 function isEnabledForNetConnect(url: string) {
+  // A global or sticky regexp keeps state between test() calls, which would
+  // reject the second matching request.
+  if (allowNetConnect instanceof RegExp) allowNetConnect.lastIndex = 0
   const enabled = !!(allowNetConnect && allowNetConnect.test(url))
   debug('Net connect', enabled ? '' : 'not', 'enabled for', url)
   return enabled

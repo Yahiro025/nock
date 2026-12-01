@@ -1,5 +1,6 @@
 import { expect } from 'chai'
 import assertRejects from 'assert-rejects'
+import http from 'node:http'
 import net from 'node:net'
 import sinon from 'sinon'
 import nock from '../../index.ts'
@@ -69,6 +70,31 @@ describe('`enableNetConnect()`', () => {
 
     await got(origin)
     expect(onResponse).to.have.been.calledOnce()
+  })
+
+  it('enables repeated real requests for the specified domain, via global regexp', async () => {
+    const onResponse = sinon.spy()
+    const { origin } = await servers.startHttpServer((request, response) => {
+      onResponse()
+      response.writeHead(200)
+      response.end()
+    })
+
+    nock.enableNetConnect(/localhost/g)
+
+    const makeRequest = () =>
+      new Promise((resolve, reject) => {
+        http
+          .get(origin, { agent: false }, response => {
+            response.resume()
+            response.once('end', resolve)
+          })
+          .once('error', reject)
+      })
+
+    await makeRequest()
+    await makeRequest()
+    expect(onResponse).to.have.been.calledTwice()
   })
 
   it('disallows request for other domains, via regexp', async () => {
